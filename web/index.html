@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Resume Screening</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Inter:wght@400;500;700&display=swap');
+
+      :root {
+        --bg: #050312;
+        --bg-2: #0b0a26;
+        --surface: rgba(16, 23, 49, 0.72);
+        --surface-2: rgba(20, 30, 63, 0.8);
+        --border: rgba(123, 97, 255, 0.35);
+        --text: #eef2ff;
+        --muted: #9aa7c5;
+        --primary: #2dd4ff;
+        --primary-2: #a855f7;
+        --success-bg: rgba(16, 185, 129, 0.12);
+        --success-text: #6ee7b7;
+        --error-bg: rgba(248, 113, 113, 0.12);
+        --error-text: #fca5a5;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: Inter, Segoe UI, Arial, sans-serif;
+        background:
+          radial-gradient(1200px 700px at 10% -10%, #22d3ee50 0%, transparent 55%),
+          radial-gradient(900px 600px at 95% 0%, #c026d350 0%, transparent 50%),
+          linear-gradient(135deg, var(--bg) 0%, var(--bg-2) 100%);
+        color: var(--text);
+      }
+
+      .mesh {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(69, 232, 255, 0.09) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(180, 86, 255, 0.09) 1px, transparent 1px);
+        background-size: 40px 40px;
+        mask-image: radial-gradient(circle at center, black, transparent 80%);
+        animation: gridMove 16s linear infinite;
+      }
+
+      .shell {
+        max-width: 1180px;
+        margin: 1.8rem auto;
+        padding: 0 1rem 1rem;
+      }
+
+      .hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        margin-bottom: 1rem;
+      }
+
+      .title {
+        font-family: Orbitron, Inter, sans-serif;
+        margin: 0;
+        font-size: clamp(1.7rem, 2.8vw, 2.65rem);
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        background: linear-gradient(90deg, #e2e8f0, #22d3ee 35%, #c026d3 70%, #e2e8f0);
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: shimmer 6s linear infinite;
+      }
+
+      .subtitle {
+        margin-top: 0.55rem;
+        color: var(--muted);
+        max-width: 700px;
+      }
+
+      .pill-row {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .pill {
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 0.32rem 0.65rem;
+        color: #d8f7ff;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, rgba(45, 212, 255, 0.2), rgba(168, 85, 247, 0.2));
+        box-shadow: 0 0 18px rgba(45, 212, 255, 0.16);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 1rem;
+      }
+
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        backdrop-filter: blur(10px);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 34px rgba(0, 0, 0, 0.35), 0 0 40px rgba(74, 222, 255, 0.1);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .panel::before {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        border-radius: 18px;
+        padding: 1px;
+        background: linear-gradient(120deg, rgba(45, 212, 255, 0.8), rgba(168, 85, 247, 0.8), rgba(45, 212, 255, 0.8));
+        background-size: 220% 220%;
+        mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+        animation: borderPulse 7s linear infinite;
+      }
+
+      .panel-inner { padding: 1rem; }
+      .section-title { margin: 0 0 0.5rem; font-size: 1.05rem; }
+      .hint { color: var(--muted); font-size: 0.9rem; }
+
+      .system-line {
+        margin: 0 0 0.6rem;
+        font-family: Orbitron, Inter, sans-serif;
+        font-size: 0.76rem;
+        letter-spacing: 0.12em;
+        color: #67e8f9;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+
+      .system-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #22d3ee;
+        box-shadow: 0 0 12px #22d3ee;
+        animation: pulseDot 1.5s ease-in-out infinite;
+      }
+
+      label {
+        display: inline-block;
+        margin-bottom: 0.48rem;
+        color: #e0e7ff;
+        font-weight: 700;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 220px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: #c7f9ff;
+        padding: 0.85rem;
+        font-size: 0.98rem;
+        line-height: 1.45;
+      }
+      textarea::placeholder { color: #94a3b8; }
+
+      textarea:focus,
+      input[type="file"]:focus + .upload-box {
+        outline: 2px solid #60a5fa55;
+        border-color: #60a5fa99;
+      }
+
+      input[type="file"] {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+        pointer-events: none;
+      }
+
+      .upload-wrap { margin-top: 1rem; }
+      .upload-box {
+        border: 1px dashed #22d3ee99;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(45, 212, 255, 0.12), rgba(168, 85, 247, 0.1));
+        padding: 0.9rem;
+        cursor: pointer;
+        color: #d8f9ff;
+        display: block;
+        box-shadow: inset 0 0 18px rgba(45, 212, 255, 0.1);
+      }
+      .upload-box:hover { border-color: #22d3ee; }
+
+      .file-list {
+        margin: 0.6rem 0 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .file-chip {
+        border: 1px solid var(--border);
+        padding: 0.28rem 0.58rem;
+        border-radius: 999px;
+        color: #e2e8f0;
+        font-size: 0.82rem;
+        background: rgba(148, 163, 184, 0.11);
+      }
+
+      .actions {
+        margin-top: 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      button {
+        border: none;
+        border-radius: 10px;
+        color: white;
+        padding: 0.66rem 1rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      #rankBtn {
+        background: linear-gradient(135deg, #06b6d4, #7c3aed);
+        box-shadow: 0 8px 18px rgba(6, 182, 212, 0.45), 0 0 18px rgba(124, 58, 237, 0.35);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-family: Orbitron, Inter, sans-serif;
+      }
+      #rankBtn:hover { filter: brightness(1.08); }
+      #rankBtn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+      #clearBtn {
+        background: linear-gradient(135deg, #334155, #1f2937);
+      }
+
+      .mini-stats {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.55rem;
+        margin-bottom: 0.8rem;
+      }
+
+      .stat {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 0.65rem;
+        background: rgba(24, 36, 74, 0.55);
+      }
+      .stat small { display: block; color: #8ab4d6; margin-bottom: 0.28rem; }
+      .stat strong { font-size: 1.1rem; }
+
+      .analyzer {
+        height: 58px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: linear-gradient(180deg, rgba(34, 211, 238, 0.12), rgba(168, 85, 247, 0.08));
+        margin-bottom: 0.8rem;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .scanline {
+        position: absolute;
+        top: 0;
+        left: -20%;
+        width: 20%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(45, 212, 255, 0.35), transparent);
+        animation: scan 2.4s linear infinite;
+      }
+
+      .bars {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: end;
+        gap: 5px;
+        padding: 8px 10px;
+      }
+
+      .bars i {
+        display: block;
+        width: 8px;
+        border-radius: 4px 4px 0 0;
+        background: linear-gradient(180deg, #22d3ee, #a855f7);
+        box-shadow: 0 0 8px rgba(45, 212, 255, 0.45);
+        animation: bars 1.2s ease-in-out infinite;
+      }
+
+      .bars i:nth-child(1) { height: 30%; animation-delay: 0.05s; }
+      .bars i:nth-child(2) { height: 55%; animation-delay: 0.15s; }
+      .bars i:nth-child(3) { height: 42%; animation-delay: 0.25s; }
+      .bars i:nth-child(4) { height: 70%; animation-delay: 0.35s; }
+      .bars i:nth-child(5) { height: 48%; animation-delay: 0.45s; }
+      .bars i:nth-child(6) { height: 62%; animation-delay: 0.55s; }
+      .bars i:nth-child(7) { height: 37%; animation-delay: 0.65s; }
+      .bars i:nth-child(8) { height: 76%; animation-delay: 0.75s; }
+      .bars i:nth-child(9) { height: 52%; animation-delay: 0.85s; }
+      .bars i:nth-child(10) { height: 67%; animation-delay: 0.95s; }
+
+      body.analyzing .scanline { animation-duration: 1.2s; }
+
+      #status {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 0.7rem 0.78rem;
+        background: rgba(148, 163, 184, 0.08);
+        margin-bottom: 0.85rem;
+      }
+      #status.success {
+        background: var(--success-bg);
+        color: var(--success-text);
+        border-color: rgba(110, 231, 183, 0.35);
+      }
+      #status.error {
+        background: var(--error-bg);
+        color: var(--error-text);
+        border-color: rgba(252, 165, 165, 0.35);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      th, td {
+        border: 1px solid var(--border);
+        padding: 0.72rem;
+        text-align: left;
+      }
+      th { background: rgba(148, 163, 184, 0.11); color: #cfe0ff; }
+      tr:hover td { background: rgba(148, 163, 184, 0.07); }
+
+      .rank-badge {
+        display: inline-grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #06b6d4, #7c3aed);
+        font-weight: 700;
+        box-shadow: 0 0 12px rgba(34, 211, 238, 0.45);
+      }
+
+      .score-pill {
+        display: inline-block;
+        min-width: 58px;
+        text-align: center;
+        padding: 0.25rem 0.46rem;
+        border-radius: 999px;
+        background: linear-gradient(135deg, rgba(45, 212, 255, 0.2), rgba(168, 85, 247, 0.2));
+        border: 1px solid rgba(45, 212, 255, 0.45);
+        color: #d8f9ff;
+        font-weight: 700;
+        box-shadow: 0 0 10px rgba(45, 212, 255, 0.25);
+      }
+
+      .footnote { margin-top: 0.65rem; color: var(--muted); font-size: 0.82rem; }
+
+      @keyframes shimmer {
+        to { background-position: 200% center; }
+      }
+
+      @keyframes borderPulse {
+        0% { background-position: 0% 50%; }
+        100% { background-position: 200% 50%; }
+      }
+
+      @keyframes gridMove {
+        from { transform: translateY(0); }
+        to { transform: translateY(40px); }
+      }
+
+      @keyframes pulseDot {
+        0%, 100% { opacity: 0.5; transform: scale(0.9); }
+        50% { opacity: 1; transform: scale(1.15); }
+      }
+
+      @keyframes scan {
+        from { left: -20%; }
+        to { left: 120%; }
+      }
+
+      @keyframes bars {
+        0%, 100% { transform: scaleY(0.65); opacity: 0.7; }
+        50% { transform: scaleY(1.05); opacity: 1; }
+      }
+
+      @media (max-width: 940px) {
+        .layout { grid-template-columns: 1fr; }
+        .hero { flex-direction: column; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mesh"></div>
+    <main class="shell">
+      <header class="hero">
+        <div>
+          <h1 class="title">AI Resume Screening & Candidate Ranking</h1>
+          <p class="subtitle">Neural screening console with real-time candidate analysis, semantic scoring, and high-precision ranking output.</p>
+        </div>
+      </header>
+
+      <section class="layout">
+        <div class="panel">
+          <div class="panel-inner">
+            <div class="system-line"><span class="system-dot"></span> AI Core // Input Stream Active</div>
+            <label for="jobDescription">Job Description</label>
+            <textarea id="jobDescription" placeholder="Paste job description here..."></textarea>
+
+            <div class="upload-wrap">
+              <label for="resumes">Resumes</label>
+              <input id="resumes" type="file" multiple accept=".txt,.pdf,.docx" />
+              <label class="upload-box" for="resumes">📎 Click to add resumes (.txt/.pdf/.docx)</label>
+              <div class="hint">Tip: If multi-select does not work, choose files one-by-one. Each file will be added.</div>
+              <ul id="selectedFiles" class="file-list">
+                <li class="file-chip">No resumes selected.</li>
+              </ul>
+            </div>
+
+            <div class="actions">
+              <button id="rankBtn">⚡ Rank Candidates</button>
+              <button id="clearBtn" type="button">Clear Files</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-inner">
+            <div class="system-line"><span class="system-dot"></span> Analysis Engine // Real-time Monitor</div>
+            <h2 class="section-title">Live Output</h2>
+            <div class="analyzer" aria-hidden="true">
+              <div class="scanline"></div>
+              <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="mini-stats">
+              <div class="stat">
+                <small>Selected Resumes</small>
+                <strong id="statCount">0</strong>
+              </div>
+              <div class="stat">
+                <small>Top Score</small>
+                <strong id="statTop">-</strong>
+              </div>
+            </div>
+
+            <div id="status">Ready.</div>
+
+            <table id="resultTable" style="display:none">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Candidate File</th>
+                  <th>Score (%)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+
+            <div class="footnote">Cybernetic candidate intelligence console v1.0</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const API_URL = 'http://127.0.0.1:8000/rank-candidates';
+      const resumesInput = document.getElementById('resumes');
+      const selectedFilesEl = document.getElementById('selectedFiles');
+      const clearBtn = document.getElementById('clearBtn');
+      const rankBtn = document.getElementById('rankBtn');
+      const status = document.getElementById('status');
+      const statCount = document.getElementById('statCount');
+      const statTop = document.getElementById('statTop');
+      const selectedFiles = [];
+
+      function updateStats(topScore = null) {
+        statCount.textContent = String(selectedFiles.length);
+        statTop.textContent = topScore == null ? '-' : String(topScore);
+      }
+
+      function renderSelectedFiles() {
+        if (!selectedFiles.length) {
+          selectedFilesEl.innerHTML = '<li class="file-chip">No resumes selected.</li>';
+          updateStats();
+          return;
+        }
+        selectedFilesEl.innerHTML = selectedFiles
+          .map((f) => `<li class="file-chip">${f.name}</li>`)
+          .join('');
+        updateStats();
+      }
+
+      resumesInput.addEventListener('change', () => {
+        const incoming = Array.from(resumesInput.files || []);
+        for (const file of incoming) {
+          const exists = selectedFiles.some(
+            (f) => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified
+          );
+          if (!exists) {
+            selectedFiles.push(file);
+          }
+        }
+        resumesInput.value = '';
+        renderSelectedFiles();
+      });
+
+      clearBtn.addEventListener('click', () => {
+        selectedFiles.length = 0;
+        resumesInput.value = '';
+        renderSelectedFiles();
+        status.textContent = 'File list cleared.';
+        status.className = '';
+      });
+
+      document.getElementById('rankBtn').addEventListener('click', async () => {
+        const jd = document.getElementById('jobDescription').value.trim();
+        const files = selectedFiles;
+        const table = document.getElementById('resultTable');
+        const tbody = table.querySelector('tbody');
+
+        if (!jd) {
+          status.textContent = 'Please enter a job description.';
+          status.className = 'error';
+          return;
+        }
+        if (!files.length) {
+          status.textContent = 'Please upload at least one resume file.';
+          status.className = 'error';
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('job_description', jd);
+        for (const file of files) {
+          formData.append('resumes', file);
+        }
+
+        rankBtn.disabled = true;
+        rankBtn.textContent = 'Ranking...';
+        document.body.classList.add('analyzing');
+        status.textContent = 'Ranking candidates...';
+        status.className = '';
+        table.style.display = 'none';
+        tbody.innerHTML = '';
+        updateStats();
+
+        try {
+          const res = await fetch(API_URL, { method: 'POST', body: formData });
+          const data = await res.json();
+          if (!res.ok) {
+            status.textContent = data.detail || 'Request failed.';
+            status.className = 'error';
+            return;
+          }
+
+          for (const item of data.rankings) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><span class="rank-badge">${item.rank}</span></td>
+              <td>${item.filename}</td>
+              <td><span class="score-pill">${item.score}</span></td>
+            `;
+            tbody.appendChild(tr);
+          }
+
+          const top = data.rankings?.[0]?.score ?? null;
+          updateStats(top);
+          status.textContent = `Done. ${data.total_candidates} candidates ranked.`;
+          status.className = 'success';
+          table.style.display = 'table';
+        } catch (err) {
+          status.textContent = 'Cannot connect to API. Make sure backend is running.';
+          status.className = 'error';
+        } finally {
+          rankBtn.disabled = false;
+          rankBtn.textContent = '⚡ Rank Candidates';
+          document.body.classList.remove('analyzing');
+        }
+      });
+    </script>
+  </body>
+</html>

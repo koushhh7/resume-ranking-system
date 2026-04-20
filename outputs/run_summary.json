@@ -1,0 +1,19 @@
+{
+  "top_candidate": "cand_001",
+  "top_score": 0.3535772950612412,
+  "eligible_candidates": 2,
+  "metrics": [
+    {
+      "metric": "Precision@3",
+      "value": 0.6666666666666666
+    },
+    {
+      "metric": "Recall@3",
+      "value": 1.0
+    },
+    {
+      "metric": "nDCG@3",
+      "value": 0.9639404333166532
+    }
+  ]
+}

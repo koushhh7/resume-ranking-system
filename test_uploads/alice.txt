@@ -1,0 +1,1 @@
+Python NLP engineer with 4 years experience. Built FastAPI services and ML pipelines with SQL and AWS.

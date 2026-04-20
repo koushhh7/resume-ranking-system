@@ -1,0 +1,4 @@
+metric,value
+Precision@3,0.6666666666666666
+Recall@3,1.0
+nDCG@3,0.9639404333166532
